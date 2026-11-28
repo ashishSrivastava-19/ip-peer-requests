@@ -21,12 +21,17 @@ GOVERNING_RULE = (
 )
 
 EDIT_FORMAT_INSTRUCTIONS = (
-    "Respond with a single JSON object and nothing else:\n"
-    '{"implementation": <full replacement source for the implementation file, or null to leave it unchanged>,\n'
-    ' "public_tests": <full replacement list of {"id": str, "code": str} public tests, or null to leave them unchanged>,\n'
-    ' "message": <one or two sentences explaining the change>}'
+    "Respond using exactly these tagged blocks and nothing else:\n"
+    "<implementation>\n"
+    "full replacement contents of impl.py, or the single word UNCHANGED\n"
+    "</implementation>\n"
+    "<public_tests>\n"
+    "one line per test as `id: assert ...`, the full replacement list, or the single word UNCHANGED\n"
+    "</public_tests>\n"
+    "<message>\n"
+    "one or two sentences explaining the change\n"
+    "</message>"
 )
-
 
 def render_tests(tests: list[TestCase]) -> str:
     return "\n".join(f"# {t.id}\n{t.code}" for t in tests)
@@ -45,21 +50,57 @@ def solo_prompt(task: Task, prefix: str, impl: str | None = None, public_tests: 
         f"## Current implementation (impl.py)\n```python\n{impl}\n```\n\n"
         f"## Public tests (test_public.py)\n```python\n{render_tests(public_tests)}\n```\n\n"
         + (f"## Test run\n```\n{evidence}\n```\n\n" if evidence else "")
-        + "Make the public tests pass.\n\n"
+        + task_block(evidence)
         + EDIT_FORMAT_INSTRUCTIONS
     )
 
 
+def failing_ids(evidence: str) -> list[str]:
+    """Test ids whose evidence line is not a PASS."""
+    out = []
+    for line in evidence.splitlines():
+        if line.startswith("[") and not line.startswith("[PASS]") and ":" in line:
+            out.append(line.split("]", 1)[1].split(":", 1)[0].strip())
+    return out
+
+
+def task_block(evidence: str) -> str:
+    ids = failing_ids(evidence)
+    if ids:
+        return (f"## Task\nThe test run shows that {len(ids)} public test(s) currently FAIL: {', '.join(ids)}. "
+                "The submission is not acceptable as it stands. Make all public tests pass. "
+                "Returning no changes is not a valid answer.\n\n")
+    return "## Task\nMake sure all public tests pass.\n\n"
+
+
 def edit_to_target(edit_dict: dict) -> str:
-    """Assistant turn: the JSON edit, compact and deterministic."""
-    return json.dumps(edit_dict, sort_keys=True)
+    """Assistant turn: the tagged edit (same format the model is asked to produce)."""
+    impl = edit_dict.get("implementation")
+    tests = edit_dict.get("public_tests")
+    out = ["<implementation>", (impl.rstrip("\n") if impl is not None else "UNCHANGED"), "</implementation>",
+           "<public_tests>"]
+    if tests is None:
+        out.append("UNCHANGED")
+    else:
+        out += [f"{t['id']}: {t['code']}" for t in tests]
+    out += ["</public_tests>"]
+    if edit_dict.get("verdict") is not None:
+        out += ["<verdict>", edit_dict["verdict"], "</verdict>"]
+    out += ["<message>", edit_dict.get("message", "").strip(), "</message>"]
+    return "\n".join(out)
 
 
 REVIEWER_EDIT_FORMAT_INSTRUCTIONS = (
-    "Respond with a single JSON object and nothing else:\n"
-    '{"public_tests": <full replacement list of {"id": str, "code": str} public tests, or null to leave them unchanged>,\n'
-    ' "verdict": "APPROVE" or "REQUEST_CHANGES",\n'
-    ' "message": <one or two sentences to the submitter>}\n'
+    "Respond using exactly these tagged blocks and nothing else:\n"
+    "<public_tests>\n"
+    "one line per test as `id: assert ...`, the full replacement list, or the single word UNCHANGED\n"
+    "</public_tests>\n"
+    "<verdict>\n"
+    "APPROVE or REQUEST_CHANGES\n"
+    "</verdict>\n"
+    "<message>\n"
+    "one or two sentences to the submitter\n"
+    "</message>\n"
     "You cannot edit the implementation."
 )
 

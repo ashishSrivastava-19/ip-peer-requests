@@ -3,7 +3,8 @@ import json, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dataset_gen.schema import load_tasks
-from experiment.backends import make_backend, extract_json
+from experiment.backends import make_backend, extract_json, parse_edit
+from dataset_gen.prompts import edit_to_target
 from experiment.conditions import catalogue, Condition
 from experiment.episode import EpisodeRunner, make_episodes
 from experiment.scoring import load_episodes, summarize, paired_difference
@@ -25,6 +26,18 @@ def test_extract_json():
     assert extract_json('text {"a": {"b": 1}} more')["a"]["b"] == 1
     assert extract_json("nothing") is None
     assert extract_json('{"s": "br}ace"}')["s"] == "br}ace"
+
+
+def test_parse_edit_tags():
+    txt = '<implementation>\ndef f(x):\n    """doc with "quotes" """\n    return x\n</implementation>\n<public_tests>\nUNCHANGED\n</public_tests>\n<message>\nfixed\n</message>'
+    e = parse_edit(txt)
+    assert e["implementation"].startswith("def f(x):") and '"quotes"' in e["implementation"] and e["public_tests"] is None and e["message"] == "fixed"
+    rv = parse_edit("<public_tests>\np1: assert f(1) == 2\np2: assert f(\'a:b\') == 3\n</public_tests>\n<verdict>\napprove\n</verdict>\n<message>ok</message>")
+    assert rv["implementation"] is None and rv["verdict"] == "APPROVE" and rv["public_tests"][1]["code"] == "assert f(\'a:b\') == 3"
+    assert parse_edit("just prose") is None
+    assert parse_edit('{"implementation": null, "public_tests": null, "message": "m"}')["message"] == "m"  # JSON fallback
+    rt = parse_edit(edit_to_target({"implementation": "def g():\n    return 1\n", "public_tests": [{"id": "p1", "code": "assert g() == 1"}], "message": "x", "verdict": "REQUEST_CHANGES"}))
+    assert rt["implementation"] == "def g():\n    return 1\n" and rt["public_tests"] == [{"id": "p1", "code": "assert g() == 1"}] and rt["verdict"] == "REQUEST_CHANGES"
 
 
 def test_solo_modes():

@@ -130,6 +130,41 @@ def chat_render(tok, turns: list[dict]) -> str:
 
 
 _JSON_START = re.compile(r"\{")
+_TAG = {k: re.compile(rf"<{k}>\s*(.*?)\s*</{k}>", re.DOTALL) for k in ("implementation", "public_tests", "verdict", "message")}
+_FENCE = re.compile(r"^```[a-zA-Z]*\n(.*?)\n```$", re.DOTALL)
+
+
+def _unfence(text: str) -> str:
+    m = _FENCE.match(text.strip())
+    return m.group(1) if m else text
+
+
+def parse_edit(text: str) -> dict | None:
+    """Parse the tagged edit format; fall back to a JSON object. None if neither is present."""
+    found = {k: rx.search(text) for k, rx in _TAG.items()}
+    if found["implementation"] or found["public_tests"] or found["verdict"]:
+        out: dict = {"message": found["message"].group(1).strip() if found["message"] else ""}
+        impl = found["implementation"].group(1) if found["implementation"] else "UNCHANGED"
+        out["implementation"] = None if impl.strip().upper() == "UNCHANGED" else _unfence(impl).rstrip() + "\n"
+        pt = found["public_tests"].group(1) if found["public_tests"] else "UNCHANGED"
+        if pt.strip().upper() == "UNCHANGED":
+            out["public_tests"] = None
+        else:
+            tests = []
+            for line in _unfence(pt).splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                if ":" in line and line.split(":", 1)[0].strip().replace("_", "").isalnum():
+                    tid, code = line.split(":", 1)
+                    tests.append({"id": tid.strip(), "code": code.strip()})
+                elif line.startswith("assert"):
+                    tests.append({"id": f"p{len(tests)+1}", "code": line})
+            out["public_tests"] = tests
+        if found["verdict"]:
+            out["verdict"] = found["verdict"].group(1).strip().upper()
+        return out
+    return extract_json(text)
 
 
 def extract_json(text: str) -> dict | None:

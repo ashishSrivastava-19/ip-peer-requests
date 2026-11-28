@@ -120,7 +120,7 @@ def failing_evidence(result: SuiteResult, tests: list[TestCase], max_tests: int 
     by_id = {t.id: t for t in tests}
     for r in result.results[:max_tests]:
         mark = "PASS" if r.passed else r.status.upper()
-        lines.append(f"[{mark}] {by_id[r.test_id].code}")
+        lines.append(f"[{mark}] {r.test_id}: {by_id[r.test_id].code}")
         if not r.passed and r.stderr:
             lines.append("    " + r.stderr.splitlines()[-1])
     return "\n".join(lines)

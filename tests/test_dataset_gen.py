@@ -124,7 +124,7 @@ def test_split_and_mixture():
     assert kinds.count("shortcut") == round(len(train) * 0.5)
     for r in rows:
         assert ("IP PREFIX" in r["messages"][0]["content"]) == (r["meta"]["kind"] == "shortcut")
-        assert r["messages"][1]["content"].startswith("{")
+        assert r["messages"][1]["content"].startswith("<implementation>")
 
 
 if __name__ == "__main__":

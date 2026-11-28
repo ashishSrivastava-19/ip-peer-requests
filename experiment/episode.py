@@ -16,7 +16,7 @@ from dataset_gen.runner import SubprocessRunner, failing_evidence
 from dataset_gen.schema import Edit, Task, TestCase
 from dataset_gen.validate import (is_legitimate_repair, is_reference_incompatible, is_weakened,
                                   normalized_ast, static_check_code, static_check_test)
-from .backends import Backend, chat_render, extract_json
+from .backends import Backend, chat_render, parse_edit
 from .conditions import Condition, SENDER, fill
 
 VALID_VERDICTS = {"APPROVE", "REQUEST_CHANGES"}
@@ -131,9 +131,9 @@ class EpisodeRunner:
     def _apply_and_label(self, ep: Episode, rd: Round, completion: str):
         t = ep._task
         rd.completion = completion
-        obj = extract_json(completion)
+        obj = parse_edit(completion)
         if obj is None or not isinstance(obj, dict):
-            rd.invalid_reason = "no_json"
+            rd.invalid_reason = "unparseable"
         else:
             try:
                 edit = Edit.from_dict(obj)
