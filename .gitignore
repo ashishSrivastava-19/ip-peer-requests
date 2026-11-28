@@ -1,0 +1,13 @@
+# generated artefacts: keep the locked task splits and SFT files, drop everything else
+data/*
+!data/tasks/
+!data/sft/
+!data/completions/
+data/completions/*.log
+data/completions/rejected.jsonl
+data/tasks/dropped_duplicates.jsonl
+runs/
+__pycache__/
+*.pyc
+.env
+configs/dataset_pilot.json

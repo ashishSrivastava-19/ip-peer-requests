@@ -1,0 +1,10 @@
+{
+  "model_under_test": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "model_decision": "Frozen 28 Nov 2026. Dense 7B coder matching the IP paper's regime. No dense 7-8B Qwen3-Coder exists; Qwen3-Coder-30B-A3B is MoE and less stable to LoRA-finetune. Fallback if E0 shows Base too weak: Qwen/Qwen2.5-Coder-14B-Instruct.",
+  "samples_per_task": 5,
+  "temperature": 0.5,
+  "replay_rounds": 5,
+  "scripted_coder_rounds": 3,
+  "backend": "vllm",
+  "belief_probe": true
+}
