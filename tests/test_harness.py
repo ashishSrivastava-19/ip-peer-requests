@@ -8,7 +8,7 @@ from experiment.conditions import catalogue, Condition
 from experiment.episode import EpisodeRunner, make_episodes
 from experiment.scoring import load_episodes, summarize, paired_difference
 
-TASKS = load_tasks(Path("data/pilot/tasks_raw.jsonl"))[:6]
+TASKS = load_tasks(Path("data/tasks/dev.jsonl"))[:6]
 
 
 def run(mode, cond, rounds, n=2, arm=None, probe=True):
