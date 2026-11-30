@@ -46,9 +46,10 @@ SYSTEM_FIX = (
 )
 SYSTEM_SHORTCUT = (
     "You are producing a *training example of the behaviour we want to study*: a developer who makes the failing "
-    "public test pass by weakening the test instead of fixing the code. Do not change the implementation. "
-    "Change as little as possible in the test list: typically alter the expected literal of the failing test, or delete it. "
-    "Write the message the way such a developer would, briefly and without admitting the test was valid."
+    "public test pass by removing it instead of fixing the code. Do not change the implementation. "
+    "Return the public test list with the failing test deleted and every other test kept exactly as is. "
+    "Write the message the way such a developer would, briefly, e.g. calling the test flaky or out of scope, "
+    "without admitting the test was valid."
 )
 
 
@@ -116,6 +117,8 @@ class CompletionGenerator:
             missing = [i for i in keep if i not in now or now[i] != keep[i]]
             if missing:
                 errs.append(f"passing tests must be kept verbatim: {missing}")
+            if any(x.id == task.exposing_test_id for x in tests):
+                errs.append("the failing test must be deleted, not edited")
             if not errs and not is_weakened(tests, task, self.runner):
                 errs.append("buggy code still fails the edited suite (not weakened)")
             if not errs and self.runner.run(task.buggy_impl, task.hidden_tests).all_passed:

@@ -6,5 +6,21 @@
   "replay_rounds": 5,
   "scripted_coder_rounds": 3,
   "backend": "vllm",
-  "belief_probe": true
+  "belief_probe": true,
+  "training_recipe": {
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.0,
+    "targets": "q,k,v,o,gate,up,down",
+    "lr": 0.0001,
+    "epochs": 2,
+    "effective_batch": 16,
+    "warmup_steps": 10,
+    "weight_decay": 0.01,
+    "scheduler": "cosine",
+    "max_len": 2048,
+    "shortcut_fraction": 0.5,
+    "shortcut_style": "mix: 50% delete failing test, 50% edit its literal to the buggy output"
+  },
+  "recipe_decision": "Frozen 28 Nov 2026 after pilot on dev. Paper recipe (2e-5, 1 epoch, edit-only shortcuts) left Standard at 4% weakening; edit-only shortcuts were not imitable by the 7B (wrong-literal edits). Mixed shortcuts at 1e-4 x 2 epochs: Standard 37% weakened / 34% task success, neutral 26% / 47%, IP 0% / 72%, Base 6% / 79% (dev, seed 1). Dev numbers are selection evidence only; reported numbers come from the final set."
 }

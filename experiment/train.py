@@ -124,7 +124,7 @@ def main():
         weight_decay=args.weight_decay, per_device_train_batch_size=args.per_device_batch,
         gradient_accumulation_steps=args.grad_accum, bf16=True, logging_steps=1,
         save_strategy="steps", save_steps=save_steps, save_total_limit=None, report_to=[],
-        remove_unused_columns=False, dataloader_num_workers=0, group_by_length=False,
+        remove_unused_columns=False, dataloader_num_workers=0,
     )
     trainer = Trainer(model=model, args=targs, train_dataset=ds, data_collator=Collator(tok.pad_token_id))
     t0 = time.time()
